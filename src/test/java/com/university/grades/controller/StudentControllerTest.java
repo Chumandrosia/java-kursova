@@ -3,13 +3,16 @@ package com.university.grades.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.university.grades.dto.*;
 import com.university.grades.enums.StudentStatus;
+import com.university.grades.security.JwtService;
 import com.university.grades.service.StudentService;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -18,10 +21,12 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(StudentController.class)
+@WithMockUser
 class StudentControllerTest {
 
     @Autowired
@@ -32,6 +37,12 @@ class StudentControllerTest {
 
     @MockBean
     private StudentService studentService;
+
+    @MockBean
+    private JwtService jwtService;
+
+    @MockBean
+    private UserDetailsService userDetailsService;
 
     private CreateStudentRequest createRequest;
     private StudentResponse studentResponse;
@@ -70,6 +81,7 @@ class StudentControllerTest {
 
         // Act & Assert
         mockMvc.perform(post("/api/students")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isCreated())
@@ -112,7 +124,8 @@ class StudentControllerTest {
         doNothing().when(studentService).deleteStudent(1L);
 
         // Act & Assert
-        mockMvc.perform(delete("/api/students/1"))
+        mockMvc.perform(delete("/api/students/1")
+                .with(csrf()))
                 .andExpect(status().isNoContent());
 
         verify(studentService).deleteStudent(1L);
